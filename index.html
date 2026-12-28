@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en-CA">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Scott Song</title>
+<meta name="description" content="The website of Scott Song. Launching soon.">
+<meta property="og:title" content="Scott Song">
+<meta property="og:description" content="Launching soon.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://scottsong.ca/">
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg: light-dark(#f3f6f4, #10231e);
+    --ink: light-dark(#17322b, #e9f1ed);
+    --soft: light-dark(#4b655d, #a3bab2);
+    --accent: light-dark(#b4471f, #f0905f);
+  }
+  * { box-sizing: border-box; margin: 0; }
+  body {
+    min-height: 100vh;
+    min-height: 100svh;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: clamp(1.5rem, 5vw, 4rem);
+    background: var(--bg);
+    color: var(--ink);
+    font: 1.125rem/1.6 "Avenir Next", Avenir, "Segoe UI", system-ui, sans-serif;
+  }
+  main { margin: auto 0; padding: 3rem 0; }
+  h1 {
+    font-size: clamp(3.25rem, 14vw, 10rem);
+    font-weight: 600;
+    line-height: .95;
+    letter-spacing: -.04em;
+  }
+  p { margin-top: 1.75rem; font-size: clamp(1.15rem, 2.5vw, 1.5rem); color: var(--soft); }
+  p::before {
+    content: "";
+    display: inline-block;
+    width: .6em; height: .6em;
+    margin-right: .6em;
+    border-radius: 50%;
+    background: var(--accent);
+  }
+  footer { font-size: 1rem; color: var(--soft); }
+</style>
+</head>
+<body>
+  <main>
+    <h1>Scott Song</h1>
+    <p>Launching soon.</p>
+  </main>
+  <footer>scottsong.ca</footer>
+</body>
+</html>
