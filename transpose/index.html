@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Transposer</title>
+<meta name="claude:search" content="A sheet music transposer. Choose a PDF or photo of a part, say which instrument it was written for and which one will play it, and save a newly engraved PDF in the right key and clef. It looks like a yellow printed score cover with white music pages. Also called a transposition app or sheet music converter.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Turn a sheet music PDF or photo into a new PDF for another instrument, in the right key and clef.">
+<style>
+@font-face{font-family:"Libre Caslon Display";src:url(fonts/caslon.woff2) format("woff2");font-display:swap}
+@font-face{font-family:"Libre Franklin";src:url(fonts/franklin.woff2) format("woff2");font-weight:100 900;font-display:swap}
+:root{color-scheme:light;--ground:#f5c62c;--ink:#1c1710;--paper:#fff;--line:#1c171033;--red:#a8201a}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--ground);color:var(--ink);font:16px/1.5 "Libre Franklin",system-ui,sans-serif;overflow-x:clip}
+main{max-width:1240px;margin:auto;padding:28px 16px 64px}
+h1{font:400 clamp(38px,8vw,52px)/1.05 "Libre Caslon Display",Georgia,serif;margin:0}
+h2{font:400 28px/1.15 "Libre Caslon Display",Georgia,serif;margin:0}
+p{margin:0;max-width:68ch}
+header{display:grid;gap:8px;margin-bottom:24px}
+.setup{display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
+.sheet{background:var(--paper);padding:20px;border:1.5px solid var(--ink)}
+#drop{display:grid;gap:14px;align-content:center;justify-items:start;min-height:190px}
+#drop.over{outline:4px solid var(--ink);outline-offset:-8px}
+#file{position:absolute;opacity:0;width:1px;height:1px}
+label.field{display:grid;gap:4px;font-weight:600;font-size:14px}
+select,input[type=text]{font:16px/1.3 "Libre Franklin",system-ui,sans-serif;color:inherit;background:#fff;border:1.5px solid var(--ink);border-radius:0;min-height:46px;padding:8px 10px;width:100%}
+select{appearance:none;padding-right:34px;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%231c1710' stroke-width='2'/%3E%3C/svg%3E") no-repeat right 12px center/12px}
+button,.button{font:600 16px/1.2 "Libre Franklin",system-ui,sans-serif;min-height:46px;padding:12px 18px;border:1.5px solid var(--ink);background:#fff;color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;border-radius:0}
+.main{background:var(--ink);color:#fff}
+button:disabled{opacity:.5;cursor:default}
+:focus-visible,#file:focus-visible+*{outline:3px solid var(--red);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.pair{display:grid;gap:12px}
+#swap{justify-self:start}
+[hidden]{display:none!important}
+#work{margin-top:16px;display:grid;gap:10px}
+.bar{height:12px;border:1.5px solid var(--ink);background:#fff}
+.bar i{display:block;height:100%;width:0;background:var(--ink)}
+#result{margin-top:32px;display:grid;gap:20px}
+#keys{font:400 clamp(30px,6vw,46px)/1.1 "Libre Caslon Display",Georgia,serif}
+#notes{display:grid;gap:8px;margin:0;padding:0;list-style:none}
+#notes li{background:#fff;border-left:0;padding:10px 14px;max-width:78ch}
+#notes li.check{background:var(--red);color:#fff}
+.tune{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+.tabs{display:none}
+.views{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;align-items:start}
+.views section{display:grid;gap:12px}
+.pages{display:grid;gap:12px}
+.pages img,.pages canvas{display:block;width:100%;height:auto;background:#fff;border:1.5px solid var(--ink)}
+#new.busy{opacity:.45}
+footer{margin-top:36px;font-size:14px;display:grid;gap:10px}
+a{color:inherit}
+@media(min-width:820px){.setup{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+@media(max-width:819px){
+.views{grid-template-columns:minmax(0,1fr)}
+.tabs{display:grid;grid-template-columns:1fr 1fr}.tabs button[aria-pressed=true]{background:var(--ink);color:#fff}
+.views[data-show=new] #old,.views[data-show=old] #new{display:none}
+.views h2{display:none}}
+</style>
+</head>
+<body>
+<main>
+<header>
+<h1>Transposer</h1>
+<p>Choose a part, say who it was written for and who will play it, and save a new PDF in the right key.</p>
+</header>
+
+<div class="setup">
+<div class="sheet" id="drop">
+<h2 id="picked">Your sheet music</h2>
+<p id="hint">A PDF works best. A flat, well-lit photo works too.</p>
+<div class="row">
+<input type="file" id="file" accept="application/pdf,image/*" multiple>
+<label for="file" class="button main">Choose a PDF or photo</label>
+<button id="sample">Try a sample</button>
+</div>
+</div>
+<div class="sheet pair">
+<label class="field">Written for<select id="source"></select></label>
+<button id="swap">Swap the two</button>
+<label class="field">To be played on<select id="target"></select></label>
+</div>
+</div>
+
+<div id="work" class="sheet" role="status" hidden>
+<strong id="stage"></strong>
+<div class="bar"><i id="fill"></i></div>
+<p id="detail"></p>
+</div>
+<div id="error" class="sheet" role="alert" hidden></div>
+
+<div id="result" hidden>
+<div id="keys"></div>
+<ul id="notes"></ul>
+<div class="row">
+<button id="pdf" class="main">Save the new PDF</button>
+<button id="xml">Save as MusicXML</button>
+<span id="saved" role="status"></span>
+</div>
+<div class="tune">
+<label class="field" id="partfield" hidden>Which part<select id="part"></select></label>
+<label class="field">Octave<select id="octave"><option value="auto">Best fit</option><option value="2">2 octaves higher</option><option value="1">1 octave higher</option><option value="0">Same sounding pitch</option><option value="-1">1 octave lower</option><option value="-2">2 octaves lower</option></select></label>
+<label class="field">Change the key too<select id="extra"></select></label>
+<label class="field">Note size<select id="size"><option value="7.8">Small</option><option value="9" selected>Normal</option><option value="10.8">Large</option></select></label>
+<label class="field">Paper<select id="paper"><option value="letter">Letter</option><option value="a4">A4</option></select></label>
+<label class="field">Title<input type="text" id="title" autocomplete="off"></label>
+<label class="field">Composer<input type="text" id="composer" autocomplete="off"></label>
+</div>
+<div class="tabs" role="group" aria-label="Which pages to show"><button id="shownew" aria-pressed="true">New part</button><button id="showold" aria-pressed="false">Original</button></div>
+<div class="views" data-show="new">
+<section id="old"><h2>Original</h2><div class="pages" id="oldpages"></div></section>
+<section id="new"><h2>New part</h2><div class="pages" id="newpages"></div></section>
+</div>
+</div>
+
+<footer><p>The music is read by a computer, so check the new part against the original before you play it. Notes, rhythms, slurs, articulations and dynamics are carried over. Lyrics, chord symbols, fingerings and tempo words are not. Your file stays on this device.</p>
+<p>Uses homr (<a href="https://github.com/liebharc/homr">https://github.com/liebharc/homr</a>), licensed under AGPL-3.0. <a href="about.html">Licences and source</a></p></footer>
+</main>
+<script type="module" src="app.js"></script>
+</body>
+</html>
