@@ -226,5 +226,5 @@ export async function makePdf(svgs, { width, height, title = "" }) {
     + `${[...glyphs.values()].map((g) => `/${g.name} ${g.id} 0 R`).join(" ")} ${pictures.map((id, i) => `/P${i} ${id} 0 R`).join(" ")} >> >> >>`));
   file.set(pagesId, `<< /Type /Pages /Count ${kids.length} /Kids [${kids.map((k) => `${k} 0 R`).join(" ")}] >>`);
   file.set(root, `<< /Type /Catalog /Pages ${pagesId} 0 R >>`);
-  return file.bytes(root, file.add(`<< /Title ${utf16(title)} /Producer (Transposer) >>`));
+  return file.bytes(root, file.add(`<< /Title ${utf16(title)} /Producer (Transpose) >>`));
 }
